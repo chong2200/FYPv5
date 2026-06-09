@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Digital Photo Frame</title>
+    <style>
+        body {
+            margin: 0;
+            font-family: "Copperplate Gothic Bold", "Copperplate", serif;
+            background-color: #000000;
+            color: #333;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .banner {
+            width: 100%;
+            background-color: #2563eb;
+            color: white;
+            padding: 20px;
+            text-align: center;
+            font-size: 1.8rem;
+            font-weight: bold;
+            letter-spacing: 1px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .main-controls {
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: center;
+            gap: 5px;
+            flex-wrap: wrap;
+        }
+
+        .main-controls button {
+            min-width: 70px;
+            padding: 10px;
+            margin: 10px 5px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1.2rem;
+        }
+
+        .main-controls button:hover {
+            background-color: #45a049;
+        }
+
+        .main-controls button.reset-btn {
+            background-color: #dc2626;
+        }
+
+        .main-controls button.reset-btn:hover {
+            background-color: #b91c1c;
+        }
+
+        h2 {
+            text-decoration: none;
+            margin-top: 20px;
+            font-size: 1.8rem;
+            color: #ffffff;
+            text-align: center;
+        }
+
+        form {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+            width: 100%;
+            max-width: 400px;
+        }
+
+        input[type="file"] {
+            flex: 1;
+            padding: 10px;
+            margin: 10px;
+            border-radius: 5px;
+            border: 1px solid #ccc;
+            font-size: 1rem;
+        }
+
+        button.upload-btn {
+            padding: 10px;
+            background-color: #4caf50;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1.2rem;
+        }
+
+        button.upload-btn:hover {
+            background-color: #45a049;
+        }
+
+        .image-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 20px;
+            padding: 20px;
+            margin: 0 auto;
+            width: 100%;
+            max-width: 1200px;
+            box-sizing: border-box;
+        }
+
+        .image-item {
+            position: relative;
+            background-color: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            transition: transform 0.2s ease;
+            width: 100%;
+        }
+
+        .image-item:hover {
+            transform: scale(1.05);
+        }
+
+        .thumbnail {
+            width: 100%;
+            height: auto;
+            display: block;
+            cursor: pointer;
+        }
+
+        .delete-button {
+            position: absolute;
+            top: 8px;
+            left: 8px;
+            background-color: rgba(231, 76, 60, 0.9);
+            color: white;
+            border: none;
+            border-radius: 20%;
+            width: 30px;
+            height: 30px;
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        .delete-button:hover {
+            background-color: #c0392b;
+        }
+
+        @media (max-width: 768px) {
+            button, input[type="file"] {
+                font-size: 0.9rem;
+            }
+
+            .image-grid {
+                grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+                padding: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="banner">Digital Photo Frame</div>
+
+    <div class="main-controls">
+        <button type="button" onclick="startDisplay()">Start</button>
+        <button type="button" class="reset-btn" onclick="resetDisplay()">Reset</button>
+    </div>
+
+    <h2>Upload Image</h2>
+    <form id="uploadForm" action="/" method="post" enctype="multipart/form-data">
+        <input type="file" id="fileInput" name="file" accept="image/png,image/jpeg,image/jpg" required>
+        <button type="submit" class="upload-btn">Upload</button>
+    </form>
+
+    <h2>Existing Images</h2>
+    <div class="image-grid">
+        {% for image in images %}
+        <div class="image-item">
+            <form action="{{ url_for('delete_image', filename=image) }}" method="post" style="margin:0;">
+                <button type="submit" class="delete-button" title="Remove image" onclick="return confirm('Remove this image?');">X</button>
+            </form>
+            <img src="{{ url_for('uploaded_file', filename=image) }}" alt="{{ image }}" class="thumbnail"
+                 onclick="confirmSelection('{{ image }}')">
+        </div>
+        {% endfor %}
+    </div>
+
+    <script>
+        const allowedFileTypes = ['image/png', 'image/jpeg', 'image/jpg'];
+
+        document.getElementById('uploadForm').addEventListener('submit', function (event) {
+            const fileInput = document.getElementById('fileInput');
+            const file = fileInput.files[0];
+            if (file && !allowedFileTypes.includes(file.type)) {
+                alert('Invalid file type. Please upload PNG, JPG, or JPEG.');
+                event.preventDefault();
+            }
+        });
+
+        function confirmSelection(image) {
+            if (confirm('Display the selected image on the frame?')) {
+                const timestamp = new Date().getTime();
+                fetch(`/select-image?image=${encodeURIComponent(image)}&t=${timestamp}`);
+            }
+        }
+
+        function startDisplay() {
+            const images = document.querySelectorAll('.image-grid img');
+            if (images.length === 0) {
+                alert('No images available. Upload an image before starting the display.');
+                return;
+            }
+            if (confirm('Start slideshow on the frame?')) {
+                fetch('/start-display').then(() => window.location.href = '/');
+            }
+        }
+
+        function resetDisplay() {
+            if (confirm('Reset the display?')) {
+                fetch('/reset-display').then(() => window.location.href = '/');
+            }
+        }
+    </script>
+</body>
+</html>
